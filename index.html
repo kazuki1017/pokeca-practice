@@ -495,7 +495,7 @@ button.end.rec{outline:none;background:#ffd8d2}
       <details class="edtools" id="edtoolsd"><summary>読み込み・書き出し・削除・操縦AI</summary>
         <div class="row"><label>助言・カードの選び方の元にするAI <select id="edbase"></select></label></div>
         <div class="row"><button id="edio">書き出し・読み込み</button><button id="eddel">このデッキを削除</button></div>
-        <div id="edioarea" hidden><textarea id="edjson" spellcheck="false"></textarea><div class="row"><button id="edimport">この内容を読み込む</button></div></div>
+        <div id="edioarea" hidden><textarea id="edjson" spellcheck="false"></textarea><div class="row"><button class="pri" id="edcopy">コピー</button><button id="edsavefile">ファイルに保存・共有</button><button id="edpick">ファイルから読み込む</button><input type="file" id="edpickfile" accept=".json,application/json,text/plain" hidden><button id="edimport">上の内容を読み込む</button></div><div class="note" id="edionote">書き出し = 上の文章を「コピー」するか「ファイルに保存・共有」します。読み込み = 文章を貼って「上の内容を読み込む」、または「ファイルから読み込む」。</div></div>
       </details></section>
   </div></div></div>
 <div id="zoom"><img id="zimg" alt=""></div>
@@ -1439,9 +1439,23 @@ function mineAceStyle(key) {
     }
     if (t.closest("#edio")) {
       $("edioarea").hidden = !$("edioarea").hidden;
-      if (!$("edioarea").hidden) $("edjson").value = JSON.stringify({name: $("edname").value.trim() || "マイデッキ", cards: countsToCards(ed.counts), base: $("edbase").value || ""});
+      if (!$("edioarea").hidden) { $("edjson").value = JSON.stringify({name: $("edname").value.trim() || "マイデッキ", cards: countsToCards(ed.counts), base: $("edbase").value || ""}); $("edioarea").scrollIntoView({block: "nearest"}); }
       return;
     }
+    if (t.closest("#edcopy")) {                                          // スマホでも、長押しで選ばずに、1回でコピーできる
+      const ta = $("edjson"), text = ta.value;
+      const fallback = () => { ta.focus(); ta.select(); ta.setSelectionRange(0, text.length); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* 使えない */ } toast(ok ? "コピーしました" : "文章を選びました。長押しして「コピー」してください"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast("コピーしました"), fallback); else fallback();
+      return;
+    }
+    if (t.closest("#edsavefile")) {                                       // ファイルにして、共有(iPhone なら「ファイルに保存」「AirDrop」など)/ ダウンロード
+      const name = ($("edname").value.trim() || "マイデッキ").replace(/[\\/:*?"<>|\s]+/g, "_") + ".json";
+      const file = new File([$("edjson").value], name, {type: "application/json"});
+      if (navigator.canShare && navigator.canShare({files: [file]})) navigator.share({files: [file], title: name}).catch(() => {});
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("ファイルに保存しました(ダウンロード)"); }
+      return;
+    }
+    if (t.closest("#edpick")) { $("edpickfile").click(); return; }
     if (t.closest("#edimport")) {
       try {
         const o = JSON.parse($("edjson").value); if (!o || !Array.isArray(o.cards)) throw new Error("形式が違います");
@@ -1460,6 +1474,7 @@ function mineAceStyle(key) {
   E.addEventListener("input", e => { if (e.target.id === "edq") { edQ = e.target.value; renderEd(); } });
   E.addEventListener("change", e => {
     if (e.target.id === "edbase") { ed.base = e.target.value; }
+    if (e.target.id === "edpickfile" && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ""; f.text().then(txt => { $("edjson").value = txt; $("edimport").click(); }); }
     if (e.target.id === "edimgfile" && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ""; edFromImage(f); }
   });
   $("bEdit").addEventListener("click", e => { e.stopPropagation(); const v = $("selMe").value; const mine = String(v).startsWith("★"), d = mine ? findMine(v) : null; openEditor(d ? d.id : null, mine ? null : v); });
