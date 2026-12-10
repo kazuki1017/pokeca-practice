@@ -1240,6 +1240,7 @@ document.addEventListener("click", e => {
     if (t.closest("#bPileClose")) { pileView = null; sheetHidden = false; return renderSheet(); }
     if (t.closest("#bPrizeClose")) { prizeView = false; sheetHidden = false; return renderSheet(); }
     if (t.closest("#bSheetHide")) { sheetHidden = true; return renderSheet(); }
+    if (t.closest("#bSheetShow")) { sheetHidden = false; return renderSheet(); }       // 「盤面を見る」で小さくしたあとの「選択に戻る」(シートの中のボタンなので、このブロックの中で処理する)
     return;
   }
   const SP = t.closest("[data-spd]");
@@ -1260,7 +1261,6 @@ document.addEventListener("click", e => {
   if (t.closest("#bReplay")) return window.Engine ? window.openReplayLocal() : showReplay({src: "/replay"});
   if (t.closest("#bReplayClose")) { $("replayov").classList.remove("on"); $("replayfr").removeAttribute("srcdoc"); $("replayfr").src = "about:blank"; return; }
   if (t.closest("#bReview")) return showReplay({src: "/review", title: "講評(コーチとの比較)"});
-  if (t.closest("#bSheetShow")) { sheetHidden = false; return renderSheet(); }
   const PZ = t.closest("[data-prizes]"); if (PZ && S) { prizeView = !prizeView; if (prizeView) pileView = null; sheetHidden = false; return renderSheet(); }
   const PL = t.closest("[data-pile]"); if (PL && S) { pileView = pileView === PL.dataset.pile ? null : PL.dataset.pile; if (pileView) prizeView = false; sheetHidden = false; return renderSheet(); }
   if (!S || !pend() || pend().type !== "action" || busy) return;
